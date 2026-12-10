@@ -17,9 +17,16 @@ model User {
   username     String   @unique
 
   isVerified   Boolean  @default(false)
-  otp String? 
+ 
   role      String   @default("User")
-  otpExpire  DateTime?
+  
+  emailOtpHash       String?
+  emailOtpExpiresAt  DateTime?
+  emailOtpAttempts   Int      @default(0)
+
+  phoneOtpHash       String?
+  phoneOtpExpiresAt  DateTime?
+  phoneOtpAttempts   Int      @default(0)
   profileImage String?
 
   createdAt    DateTime @default(now())

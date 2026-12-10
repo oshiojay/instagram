@@ -1,9 +1,13 @@
+import dotenv from "dotenv";
+dotenv.config();
 import express from 'express';
 import prisma from './config/prisma';
+import userRoutes from './routes/user';
 
-const app = express()
-app.use(express.json)
+const app = express();
+app.use(express.json());
 
+app.use('/api/v1/users', userRoutes);
 
  const PORT = process.env.PORT
 
