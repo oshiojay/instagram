@@ -40,6 +40,16 @@ export const createUser = async (req: Request, res: Response) => {
             return res.status(409).json({ message: 'Username is already taken' });
         }
 
+        const existingPhone = await prisma.user.findFirst({
+            where: { phone: normalizedPhone },
+        });
+
+        if (existingPhone) {
+            return res.status(409).json({ 
+                message: 'Phone number is already in use' 
+            });
+        }
+
         const birthDate = new Date(`${birthday}T00:00:00.000Z`);
 
          if (
@@ -115,4 +125,17 @@ export const createUser = async (req: Request, res: Response) => {
         })
     }
 
+}
+
+
+export const verifyUserOTP = async (req: Request, res: Response) => {
+    try{
+        const {emailOtpHash, phoneOtpHash, email} = req.body;
+        
+    } catch (error) {
+        console.error("Error verifying OTP:", error);
+        res.status(500).json({
+            message: "Internal server error"
+        })
+    }
 }
