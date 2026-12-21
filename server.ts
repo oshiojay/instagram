@@ -9,7 +9,7 @@ app.use(express.json());
 
 app.use('/api/v1/users', userRoutes);
 
- const PORT = process.env.PORT
+ const PORT = process.env.PORT || 1111
 
  const databaseConnection = async () => {
   try {
