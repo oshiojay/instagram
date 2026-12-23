@@ -48,8 +48,11 @@ export const sendSingleEmail = async (payload: EmailPayload): Promise<void> => {
     };
     sendSmtpEmail.htmlContent = payload.html;
 
-    await apiInstance.sendTransacEmail(sendSmtpEmail);
-    console.log("Email sent to:", payload.email);
+    const result = await apiInstance.sendTransacEmail(sendSmtpEmail);
+    console.info("Brevo accepted transactional email", {
+      messageId: result.body.messageId,
+      recipient: payload.email,
+    });
   } catch (error: any) {
     const status: number | undefined = error?.response?.status;
     const brevoMessage: string = error?.response?.data?.message || error.message;

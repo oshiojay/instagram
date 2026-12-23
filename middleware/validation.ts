@@ -60,3 +60,57 @@ export const userReg = (req: Request, res: Response, next: NextFunction) => {
     next();
 };
 
+export const verifyUserOTPValidation = (req: Request, res: Response, next: NextFunction) => {
+    const schema = joi.object({
+        email: joi.string().trim().lowercase().email().messages({
+            'string.email': 'Email must be a valid email'
+        }),
+        phone: joi.string().trim().pattern(/^\+?\d{7,15}$/).messages({
+            'string.pattern.base': 'Phone must include 7 to 15 digits, optionally starting with +'
+        }),
+        emailOtpHash: joi.string().trim().length(6).pattern(/^\d{6}$/).messages({
+            'string.length': 'Email OTP must be exactly 6 digits',
+            'string.pattern.base': 'Email OTP must contain only digits'
+        }),
+        phoneOtpHash: joi.string().trim().length(6).pattern(/^\d{6}$/).messages({
+            'string.length': 'Phone OTP must be exactly 6 digits',
+            'string.pattern.base': 'Phone OTP must contain only digits'
+        })
+    }).xor('email', 'phone').messages({
+        'object.xor': 'Provide exactly one of email or phone'
+    }).xor('emailOtpHash', 'phoneOtpHash').messages({
+        'object.xor': 'Provide exactly one of email OTP or phone OTP'
+    });
+
+    const { error, value } = schema.validate(req.body, { abortEarly: false, convert: true });
+
+    if (error) {
+        return handleValidationError(res, error);
+    }
+
+    req.body = value;
+    next();
+};
+
+export const resendUserOTPValidation = (req: Request, res: Response, next: NextFunction) => {
+    const schema = joi.object({
+        email: joi.string().trim().lowercase().email().messages({
+            'string.email': 'Email must be a valid email'
+        }),
+        phone: joi.string().trim().pattern(/^\+?\d{7,15}$/).messages({
+            'string.pattern.base': 'Phone must include 7 to 15 digits, optionally starting with +'
+        })
+    }).xor('email', 'phone').messages({
+        'object.xor': 'Provide exactly one of email or phone'
+    });
+
+    const { error, value } = schema.validate(req.body, { abortEarly: false, convert: true });
+
+    if (error) {
+        return handleValidationError(res, error);
+    }
+
+    req.body = value;
+    next();
+};
+

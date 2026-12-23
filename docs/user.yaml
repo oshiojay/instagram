@@ -1,0 +1,195 @@
+openapi: 3.0.0
+
+info:
+  title: Novaxcape User API
+  version: 1.0.0
+  description: User registration and OTP verification endpoints
+
+tags:
+  - name: User
+
+paths:
+  /api/v1/users/create:
+    post:
+      summary: Create a user account
+      description: Creates an unverified account and sends a verification code to the supplied email address or phone number. The uploaded profile image is stored remotely; the temporary local upload is removed after the request.
+      tags:
+        - User
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - fullName
+                - username
+                - birthday
+                - password
+                - profileImage
+              properties:
+                fullName:
+                  type: string
+                  minLength: 4
+                  pattern: '^[A-Za-z\s-]+$'
+                  example: John Doe
+                username:
+                  type: string
+                  minLength: 3
+                  maxLength: 30
+                  pattern: '^[a-z0-9._]+$'
+                  example: johndoe
+                birthday:
+                  type: string
+                  format: date
+                  example: "1995-06-15"
+                email:
+                  type: string
+                  format: email
+                  example: johndoe@example.com
+                phone:
+                  type: string
+                  pattern: '^\+?\d{7,15}$'
+                  description: Optional phone number. Provide exactly one of email or phone.
+                  example: "+12025550123"
+                password:
+                  type: string
+                  minLength: 8
+                  description: Must contain uppercase and lowercase letters, a digit, and an allowed special character.
+                  example: Password123@
+                profileImage:
+                  type: string
+                  format: binary
+                  description: Image file, maximum size 5 MB.
+              oneOf:
+                - required:
+                    - email
+                  not:
+                    required:
+                      - phone
+                - required:
+                    - phone
+                  not:
+                    required:
+                      - email
+      responses:
+        "201":
+          description: Account created and verification code request accepted by the delivery provider
+        "400":
+          description: Missing profile image or invalid request body
+        "409":
+          description: Account contact or username is already in use
+        "502":
+          description: Account was created, but the verification code could not be delivered
+        "500":
+          description: Internal server error
+
+  /api/v1/users/verify:
+    post:
+      summary: Verify a user's email address or phone number
+      tags:
+        - User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: johndoe@example.com
+                phone:
+                  type: string
+                  pattern: '^\+?\d{7,15}$'
+                  example: "+12025550123"
+                emailOtpHash:
+                  type: string
+                  pattern: '^\d{6}$'
+                  description: The six-digit email code (submitted in plaintext; the API field name is retained for compatibility).
+                  example: "123456"
+                phoneOtpHash:
+                  type: string
+                  pattern: '^\d{6}$'
+                  description: The six-digit SMS code (submitted in plaintext; the API field name is retained for compatibility).
+                  example: "123456"
+              oneOf:
+                - required:
+                    - email
+                    - emailOtpHash
+                  not:
+                    anyOf:
+                      - required:
+                          - phone
+                      - required:
+                          - phoneOtpHash
+                - required:
+                    - phone
+                    - phoneOtpHash
+                  not:
+                    anyOf:
+                      - required:
+                          - email
+                      - required:
+                          - emailOtpHash
+      responses:
+        "200":
+          description: Email address or phone number verified successfully
+        "400":
+          description: Invalid, expired, missing, or incorrectly matched verification code
+        "404":
+          description: User not found
+        "409":
+          description: Account is already verified
+        "429":
+          description: Too many incorrect verification attempts; request a new code
+        "500":
+          description: Internal server error
+
+  /api/v1/users/resend:
+    post:
+      summary: Resend an email or SMS verification code
+      tags:
+        - User
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Provide exactly one of email or phone.
+                  example: johndoe@example.com
+                phone:
+                  type: string
+                  pattern: '^\+?\d{7,15}$'
+                  description: Provide exactly one of email or phone.
+                  example: "+12025550123"
+              oneOf:
+                - required:
+                    - email
+                  not:
+                    required:
+                      - phone
+                - required:
+                    - phone
+                  not:
+                    required:
+                      - email
+      responses:
+        "200":
+          description: Verification code request accepted by the delivery provider
+        "400":
+          description: Invalid request body; provide exactly one of email or phone
+        "404":
+          description: Account not found
+        "409":
+          description: Account is already verified
+        "502":
+          description: Verification code could not be delivered
+        "500":
+          description: Internal server error
